@@ -125,6 +125,7 @@ class AnaPencere(QMainWindow):
             buton.setCheckable(True)
             buton.clicked.connect(lambda _, m=mod: self._mod_sec(m))
         self.mod_butonlari["TAKEOFF"].setToolTip("Kalkış için önce ARM edin")
+        self.autoland_butonu.clicked.connect(self._otomatik_inis)
         self.arm_butonu.clicked.connect(lambda: self._arm_gonder(True))
         self.disarm_butonu.clicked.connect(lambda: self._arm_gonder(False))
         self.acil_kilit.toggled.connect(lambda _: self._zorla_disarm_durumunu_guncelle())
@@ -202,6 +203,11 @@ class AnaPencere(QMainWindow):
             buton = QPushButton(mod)
             mod_izgara.addWidget(buton, i // 2, i % 2)
             self.mod_butonlari[mod] = buton
+        self.autoland_butonu = QPushButton("AUTOLAND")
+        self.autoland_butonu.setToolTip(
+            "Kalktığı yere, kalkış yönünde otomatik iner.\n"
+            "İniş görevini kendisi hazırlayıp yükler (uçak ARMED olmalı).")
+        mod_izgara.addWidget(self.autoland_butonu, 2, 0, 1, 2)   # 3. satır, iki sütunu kaplar
         duzen.addLayout(mod_izgara)
 
         duzen.addSpacing(6)
@@ -337,6 +343,7 @@ class AnaPencere(QMainWindow):
 
         armed = veri.get("armed")
         self.mod_butonlari["TAKEOFF"].setEnabled(armed is True)
+        self.autoland_butonu.setEnabled(armed is True)
         self.arm_butonu.setEnabled(armed is False)
         self.disarm_butonu.setEnabled(armed is True)
 
@@ -369,6 +376,10 @@ class AnaPencere(QMainWindow):
         if self.mav_thread is not None:
             self.mav_thread.mod_degistir(mod)
 
+    def _otomatik_inis(self):
+        if self.mav_thread is not None:
+            self.mav_thread.otomatik_inis()
+
     def _arm_gonder(self, arm_et):
         if self.mav_thread is not None:
             self.mav_thread.arm(arm_et)
@@ -379,6 +390,7 @@ class AnaPencere(QMainWindow):
             buton.setChecked(False)
         self.arm_butonu.setEnabled(etkin)
         self.disarm_butonu.setEnabled(etkin)
+        self.autoland_butonu.setEnabled(etkin)
         if not etkin:
             self._armed = None
             self.acil_kilit.setChecked(False)

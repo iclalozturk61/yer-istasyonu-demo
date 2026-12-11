@@ -90,6 +90,13 @@ class AnaPencere(QMainWindow):
         ana_duzen.addLayout(alt, 1)
         self.mav_thread = None
         self.baglan_butonu.clicked.connect(self._baglan_kes_tiklandi)
+        for mod, buton in self.mod_butonlari.items():
+            buton.setCheckable(True)
+            buton.clicked.connect(lambda _, m=mod: self._mod_sec(m))
+        self.arm_butonu.clicked.connect(lambda: self._arm_gonder(True))
+        self.disarm_butonu.clicked.connect(lambda: self._arm_gonder(False))
+        self.mod_butonlari["TAKEOFF"].setToolTip("Kalkış için önce ARM edin")
+        self._kontrolleri_etkinlestir(False)
         self.log_yaz("Program başladı")
 
     def _baglanti_satiri_olustur(self):
@@ -193,11 +200,13 @@ class AnaPencere(QMainWindow):
     def _baglandi(self):
         self.durum_etiketi.setText("● Bağlı")
         self.log_yaz("Bağlantı kuruldu")
+        self._kontrolleri_etkinlestir(True)
 
     def _baglanti_kesildi(self, sebep):
         self.durum_etiketi.setText("● Bağlı değil")
         self.log_yaz(sebep)
         self._telemetriyi_temizle()
+        self._kontrolleri_etkinlestir(False)
 
     def _thread_bitti(self):
         self.mav_thread = None
@@ -209,10 +218,33 @@ class AnaPencere(QMainWindow):
     def _telemetri_guncelle(self, veri):
         for anahtar, metin in degerleri_bicimle(veri).items():
             self.deger_etiketleri[anahtar].setText(metin)
+        aktif_mod = veri.get("mod")
+        for mod, buton in self.mod_butonlari.items():
+            buton.setChecked(mod == aktif_mod)
+        armed = veri.get("armed")
+        self.mod_butonlari["TAKEOFF"].setEnabled(armed is True)
+        self.arm_butonu.setEnabled(armed is False)
+        self.disarm_butonu.setEnabled(armed is True)
 
     def _telemetriyi_temizle(self):
         for etiket in self.deger_etiketleri.values():
             etiket.setText("—")
+
+    # ---------- Kontrol ----------
+    def _mod_sec(self, mod):
+        if self.mav_thread is not None:
+            self.mav_thread.mod_degistir(mod)
+
+    def _arm_gonder(self, arm_et):
+        if self.mav_thread is not None:
+            self.mav_thread.arm(arm_et)
+
+    def _kontrolleri_etkinlestir(self, etkin):
+        for buton in self.mod_butonlari.values():
+            buton.setEnabled(etkin)
+            buton.setChecked(False)
+        self.arm_butonu.setEnabled(etkin)
+        self.disarm_butonu.setEnabled(etkin)
 
     def closeEvent(self, event):
         if self.mav_thread is not None:

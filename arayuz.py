@@ -3,16 +3,15 @@ from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
-    QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout,
-)
-from PySide6.QtWidgets import (
-    QMainWindow, QWidget, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
     QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox, QMessageBox,
+    QSpinBox,
 )
 
 from baglanti import VARSAYILAN_ADRES, MavlinkThread
 from yapay_ufuk import YapayUfuk
 from harita import Harita
+from kamera_gorunumu import KameraGorunumu
+from video import VideoThread, VARSAYILAN_VIDEO_PORTU
 
 # (sözlükteki anahtar, ekranda görünecek başlık)
 TELEMETRI_ALANLARI = [
@@ -85,7 +84,7 @@ class AnaPencere(QMainWindow):
         sol_sutun.addWidget(self._ufuk_kutusu_olustur(), 1)        
         sol_sutun.addWidget(self._kontrol_kutusu_olustur())
         orta.addLayout(sol_sutun, 1)
-        orta.addWidget(self._yer_tutucu_kutu_olustur("Kamera", "Kamera görüntüsü burada olacak"), 2)
+        orta.addWidget(self._kamera_kutusu_olustur(), 2)        
         orta.addWidget(self._harita_kutusu_olustur(), 2)
         ana_duzen.addLayout(orta, 3)
 
@@ -106,6 +105,8 @@ class AnaPencere(QMainWindow):
         self.mod_butonlari["TAKEOFF"].setToolTip("Kalkış için önce ARM edin")
         self._kontrolleri_etkinlestir(False)
         self.log_yaz("Program başladı")
+        self.video_port_butonu.clicked.connect(self._video_portunu_uygula)
+        self._video_baslat(self.video_port_kutusu.value())
 
     def _baglanti_satiri_olustur(self):
         satir = QHBoxLayout()
@@ -119,6 +120,14 @@ class AnaPencere(QMainWindow):
 
         self.durum_etiketi = QLabel("● Bağlı değil")
         satir.addWidget(self.durum_etiketi)
+        satir.addSpacing(20)
+        satir.addWidget(QLabel("Video portu:"))
+        self.video_port_kutusu = QSpinBox()
+        self.video_port_kutusu.setRange(1, 65535)
+        self.video_port_kutusu.setValue(VARSAYILAN_VIDEO_PORTU)
+        satir.addWidget(self.video_port_kutusu)
+        self.video_port_butonu = QPushButton("Uygula")
+        satir.addWidget(self.video_port_butonu)
         return satir
 
     def _telemetri_kutusu_olustur(self):
@@ -135,6 +144,13 @@ class AnaPencere(QMainWindow):
 
         izgara.setColumnStretch(1, 1)
         izgara.setColumnStretch(3, 1)
+        return kutu
+
+    def _kamera_kutusu_olustur(self):
+        kutu = QGroupBox("Kamera")
+        duzen = QVBoxLayout(kutu)
+        self.kamera = KameraGorunumu()
+        duzen.addWidget(self.kamera)
         return kutu
 
     def _kontrol_kutusu_olustur(self):
@@ -311,4 +327,22 @@ class AnaPencere(QMainWindow):
         if self.mav_thread is not None:
             self.mav_thread.durdur()
             self.mav_thread.wait()
+        self.video_thread.durdur()
+        self.video_thread.wait()
         event.accept()
+
+    # ---------- Kamera ----------
+    def _video_baslat(self, port):
+        self.video_thread = VideoThread(port)
+        self.video_thread.yeni_kare.connect(self.kamera.resmi_goster)
+        self.video_thread.goruntu_kesildi.connect(self.kamera.temizle)
+        self.video_thread.log.connect(self.log_yaz)
+        self.video_thread.start()
+
+    def _video_portunu_uygula(self):
+        port = self.video_port_kutusu.value()
+        self.video_thread.durdur()
+        self.video_thread.wait()
+        self.kamera.temizle()
+        self.log_yaz(f"Kamera portu {port} olarak değiştirildi")
+        self._video_baslat(port)

@@ -85,6 +85,10 @@ class MavlinkThread(QThread):
 
     def arm(self, arm_et):
         self.komut_kuyrugu.put(("arm", arm_et))
+
+    def zorla_disarm(self):
+        self.komut_kuyrugu.put(("zorla_disarm", None))
+
         # ---- Thread'in içinde çalışan kısım ----
     def run(self):
         self.log.emit(f"{self.adres} adresinde heartbeat bekleniyor...")
@@ -155,6 +159,13 @@ class MavlinkThread(QThread):
                     mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, 0,
                     1 if deger else 0, 0, 0, 0, 0, 0, 0)
                 self.log.emit("ARM isteği gönderildi" if deger else "DISARM isteği gönderildi") 
+           
+            elif komut == "zorla_disarm":
+                baglanti.mav.command_long_send(
+                    baglanti.target_system, baglanti.target_component,
+                    mavutil.mavlink.MAV_CMD_COMPONENT_ARM_DISARM, 0,
+                    0, 21196, 0, 0, 0, 0, 0)
+                self.log.emit("ZORLA DISARM isteği gönderildi")
 
 
 if __name__ == "__main__":

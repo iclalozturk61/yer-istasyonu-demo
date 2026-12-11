@@ -5,6 +5,10 @@ from PySide6.QtWidgets import (
     QMainWindow, QWidget, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
     QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout,
 )
+from PySide6.QtWidgets import (
+    QMainWindow, QWidget, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
+    QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox, QMessageBox,
+)
 
 from baglanti import VARSAYILAN_ADRES, MavlinkThread
 from yapay_ufuk import YapayUfuk
@@ -97,6 +101,8 @@ class AnaPencere(QMainWindow):
             buton.clicked.connect(lambda _, m=mod: self._mod_sec(m))
         self.arm_butonu.clicked.connect(lambda: self._arm_gonder(True))
         self.disarm_butonu.clicked.connect(lambda: self._arm_gonder(False))
+        self.acil_kilit.toggled.connect(lambda _: self._zorla_disarm_durumunu_guncelle())
+        self.zorla_disarm_butonu.clicked.connect(self._zorla_disarm_tiklandi)
         self.mod_butonlari["TAKEOFF"].setToolTip("Kalkış için önce ARM edin")
         self._kontrolleri_etkinlestir(False)
         self.log_yaz("Program başladı")
@@ -150,6 +156,14 @@ class AnaPencere(QMainWindow):
         arm_satiri.addWidget(self.arm_butonu)
         arm_satiri.addWidget(self.disarm_butonu)
         duzen.addLayout(arm_satiri)
+
+        acil_satiri = QHBoxLayout()
+        self.acil_kilit = QCheckBox("Kilidi aç")
+        self.zorla_disarm_butonu = QPushButton("ZORLA DISARM")
+        self.zorla_disarm_butonu.setToolTip("Havadayken motoru keser! Önce kilidi açın.")
+        acil_satiri.addWidget(self.acil_kilit)
+        acil_satiri.addWidget(self.zorla_disarm_butonu, 1)
+        duzen.addLayout(acil_satiri)
 
         duzen.addStretch()
         return kutu
@@ -242,6 +256,11 @@ class AnaPencere(QMainWindow):
         self.mod_butonlari["TAKEOFF"].setEnabled(armed is True)
         self.arm_butonu.setEnabled(armed is False)
         self.disarm_butonu.setEnabled(armed is True)
+        self._armed = armed
+        self.acil_kilit.setEnabled(armed is True)
+        if armed is not True:
+            self.acil_kilit.setChecked(False)
+        self._zorla_disarm_durumunu_guncelle()
         if "roll" in veri and "pitch" in veri:
             self.yapay_ufuk.degerleri_ayarla(veri["roll"], veri["pitch"])
         if "enlem" in veri and "boylam" in veri and "yaw" in veri:
@@ -258,6 +277,20 @@ class AnaPencere(QMainWindow):
         if self.mav_thread is not None:
             self.mav_thread.mod_degistir(mod)
 
+    def _zorla_disarm_durumunu_guncelle(self):
+        etkin = self._armed is True and self.acil_kilit.isChecked()
+        self.zorla_disarm_butonu.setEnabled(etkin)
+
+    def _zorla_disarm_tiklandi(self):
+        cevap = QMessageBox.warning(
+            self, "Zorla DISARM",
+            "Motor havada kesilecek, uçak düşebilir.\n\nEmin misiniz?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No)
+        if cevap == QMessageBox.Yes and self.mav_thread is not None:
+            self.mav_thread.zorla_disarm()
+        self.acil_kilit.setChecked(False)
+
     def _arm_gonder(self, arm_et):
         if self.mav_thread is not None:
             self.mav_thread.arm(arm_et)
@@ -268,6 +301,11 @@ class AnaPencere(QMainWindow):
             buton.setChecked(False)
         self.arm_butonu.setEnabled(etkin)
         self.disarm_butonu.setEnabled(etkin)
+        if not etkin:
+            self._armed = None
+            self.acil_kilit.setChecked(False)
+            self.acil_kilit.setEnabled(False)
+            self.zorla_disarm_butonu.setEnabled(False)
 
     def closeEvent(self, event):
         if self.mav_thread is not None:

@@ -104,7 +104,10 @@ class AnaPencere(QMainWindow):
         sol_sutun.addWidget(self._panel(self._ufuk_kutusu_olustur()), 1)
         sol_sutun.addWidget(self._panel(self._kontrol_kutusu_olustur()))
         orta.addLayout(sol_sutun, 1)
-        orta.addWidget(self._panel(self._kamera_kutusu_olustur()), 2)
+        kamera_sutunu = QVBoxLayout()
+        kamera_sutunu.addWidget(self._panel(self._kamera_kutusu_olustur()))
+        kamera_sutunu.addStretch(1)          # kutunun altında kalan yer: halı görünsün
+        orta.addLayout(kamera_sutunu, 2)
         orta.addWidget(self._panel(self._harita_kutusu_olustur()), 2)
         ana_duzen.addLayout(orta, 3)
 
@@ -253,14 +256,16 @@ class AnaPencere(QMainWindow):
             satir, cift = i // 2, i % 2
             baslik_etiketi = QLabel(baslik)
             baslik_etiketi.setProperty("rol", "baslik")
-            izgara.addWidget(baslik_etiketi, satir, cift * 2)
+            izgara.addWidget(baslik_etiketi, satir, cift * 3)
             deger = QLabel("—")
             deger.setProperty("rol", "deger")
-            izgara.addWidget(deger, satir, cift * 2 + 1)
+            izgara.addWidget(deger, satir, cift * 3 + 1)
             self.deger_etiketleri[anahtar] = deger
 
+        # Sütunlar: başlık | değer | boşluk | başlık | değer
+        izgara.setColumnMinimumWidth(2, 36)
         izgara.setColumnStretch(1, 1)
-        izgara.setColumnStretch(3, 1)
+        izgara.setColumnStretch(4, 1)
         return kutu
 
     def _log_kutusu_olustur(self):

@@ -11,7 +11,7 @@
 QWidget {
     color: #F3E6C8;
     font-family: "Ubuntu", "DejaVu Sans";
-    font-size: 10pt;
+    font-size: 11pt;
 }
 
 /* ---------- Paneller (buzlu cam kutular) ---------- */
@@ -32,6 +32,7 @@ QGroupBox::title {
     border: 1px solid #D4A857;
     border-radius: 10px;
     color: #F3E6C8;
+    font-size: 11pt;
     font-weight: bold;
 }
 
@@ -48,18 +49,19 @@ QLabel {
 
 QLabel#uygulamaBasligi {
     font-family: "DejaVu Serif", serif;
-    font-size: 16pt;
+    font-size: 17pt;
     font-weight: bold;
     color: #E8C277;
 }
 
 QLabel[rol="baslik"] {
-    color: rgba(243, 230, 200, 170);
+    color: rgba(243, 230, 200, 215);
+    font-size: 15pt;
 }
 
 QLabel[rol="deger"] {
     font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace;
-    font-size: 12pt;
+    font-size: 20pt;
     font-weight: bold;
     color: #FFF4DA;
 }
@@ -68,7 +70,7 @@ QLabel[rol="deger"][armed="hayir"] { color: #8FD19E; }
 
 QLabel[rol="altbaslik"] {
     color: #E8C277;
-    font-size: 9pt;
+    font-size: 10pt;
     font-weight: bold;
 }
 
@@ -174,12 +176,12 @@ QCheckBox::indicator:disabled {
 
 /* ---------- Olay günlüğü ---------- */
 QPlainTextEdit {
-    background: rgba(10, 3, 5, 110);
+    background: rgba(12, 4, 6, 150);
     border: none;
     border-radius: 8px;
     padding: 6px;
     font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9.5pt;
+    font-size: 13.5pt;
     selection-background-color: #D4A857;
     selection-color: #2A0A10;
 }

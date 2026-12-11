@@ -8,16 +8,11 @@ from baglanti import VARSAYILAN_ADRES
 
 # (sözlükteki anahtar, ekranda görünecek başlık)
 TELEMETRI_ALANLARI = [
-    ("mod", "Aktif mod"),
-    ("armed", "ARM durumu"),
-    ("irtifa", "İrtifa"),
-    ("hava_hizi", "Hava hızı"),
-    ("yer_hizi", "Yer hızı"),
-    ("batarya", "Batarya"),
-    ("roll", "Roll"),
-    ("pitch", "Pitch"),
-    ("yaw", "Yaw"),
-    ("konum", "GPS konumu"),
+    ("mod", "Aktif mod"),       ("armed", "ARM durumu"),
+    ("irtifa", "İrtifa"),       ("batarya", "Batarya"),
+    ("hava_hizi", "Hava hızı"), ("yer_hizi", "Yer hızı"),
+    ("roll", "Roll"),           ("pitch", "Pitch"),
+    ("yaw", "Yaw"),             ("konum", "GPS konumu"),
 ]
 
 MOD_BUTONLARI = ["MANUAL", "LOITER", "RTL", "TAKEOFF"]
@@ -26,7 +21,7 @@ class AnaPencere(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Yer İstasyonu Demo")
-        self.resize(1200, 750)
+        self.resize(1400, 850)
 
         merkez = QWidget()
         self.setCentralWidget(merkez)
@@ -34,15 +29,21 @@ class AnaPencere(QMainWindow):
 
         ana_duzen.addLayout(self._baglanti_satiri_olustur())
 
+        # Orta bölüm: sol sütun | kamera | harita
         orta = QHBoxLayout()
         sol_sutun = QVBoxLayout()
-        sol_sutun.addWidget(self._telemetri_kutusu_olustur())
+        sol_sutun.addWidget(self._yer_tutucu_kutu_olustur("Yapay ufuk", "Yapay ufuk burada olacak"), 1)
         sol_sutun.addWidget(self._kontrol_kutusu_olustur())
         orta.addLayout(sol_sutun, 1)
-        orta.addWidget(self._harita_kutusu_olustur(), 2)
+        orta.addWidget(self._yer_tutucu_kutu_olustur("Kamera", "Kamera görüntüsü burada olacak"), 2)
+        orta.addWidget(self._yer_tutucu_kutu_olustur("Harita", "Harita burada olacak"), 2)
         ana_duzen.addLayout(orta, 3)
 
-        ana_duzen.addWidget(self._log_kutusu_olustur(), 1)
+        # Alt bölüm: telemetri | log
+        alt = QHBoxLayout()
+        alt.addWidget(self._telemetri_kutusu_olustur(), 1)
+        alt.addWidget(self._log_kutusu_olustur(), 1)
+        ana_duzen.addLayout(alt, 1)
 
     def _baglanti_satiri_olustur(self):
         satir = QHBoxLayout()
@@ -63,13 +64,15 @@ class AnaPencere(QMainWindow):
         izgara = QGridLayout(kutu)
 
         self.deger_etiketleri = {}
-        for satir_no, (anahtar, baslik) in enumerate(TELEMETRI_ALANLARI):
-            izgara.addWidget(QLabel(baslik + ":"), satir_no, 0)
+        for i, (anahtar, baslik) in enumerate(TELEMETRI_ALANLARI):
+            satir, cift = i // 2, i % 2
+            izgara.addWidget(QLabel(baslik + ":"), satir, cift * 2)
             deger = QLabel("—")
-            izgara.addWidget(deger, satir_no, 1)
+            izgara.addWidget(deger, satir, cift * 2 + 1)
             self.deger_etiketleri[anahtar] = deger
 
         izgara.setColumnStretch(1, 1)
+        izgara.setColumnStretch(3, 1)
         return kutu
 
     def _kontrol_kutusu_olustur(self):
@@ -95,12 +98,12 @@ class AnaPencere(QMainWindow):
         duzen.addStretch()
         return kutu
 
-    def _harita_kutusu_olustur(self):
-        kutu = QGroupBox("Harita")
+    def _yer_tutucu_kutu_olustur(self, baslik, yazi):
+        kutu = QGroupBox(baslik)
         duzen = QVBoxLayout(kutu)
-        yer_tutucu = QLabel("Harita burada olacak")
-        yer_tutucu.setAlignment(Qt.AlignCenter)
-        duzen.addWidget(yer_tutucu)
+        etiket = QLabel(yazi)
+        etiket.setAlignment(Qt.AlignCenter)
+        duzen.addWidget(etiket)
         return kutu
 
     def _log_kutusu_olustur(self):

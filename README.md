@@ -6,6 +6,22 @@ yaptırır, kamera görüntüsünü ve uydu haritasını gösterir.
 
 Bağlantı kodu (`baglanti.py`) arayüzden tamamen ayrıdır; başka bir arayüzde olduğu gibi kullanılabilir.
 
+## Ekran görüntüleri
+
+**Geleneksel tema:** halı deseni, buzlu cam paneller, "Kün fe yekûn" hat levhası
+
+![Geleneksel tema](ekran_goruntuleri/geleneksel.jpg)
+
+**Deniz teması**
+
+![Deniz teması](ekran_goruntuleri/deniz.jpg)
+
+**TS teması:** seçilince harita Papara Park'a uçar
+
+![TS teması](ekran_goruntuleri/ts.jpg)
+
+Bunların yanında **Klasik koyu** ve **Klasik açık** temalar da var.
+
 ---
 
 ## İçindekiler
@@ -64,6 +80,7 @@ yer-istasyonu-demo/
 ├── temalar.py           Tema renkleri, zeminleri ve müzikleri
 ├── tema.qss             Görünüş şablonu (QSS); renkleri temalar.py doldurur
 ├── requirements.txt     pip paketleri (sürümleri sabit)
+├── ekran_goruntuleri/   README'deki ekran görüntüleri
 └── kaynaklar/           Tema resimleri (+ kendi eklediğin müzik dosyaları)
 ```
 

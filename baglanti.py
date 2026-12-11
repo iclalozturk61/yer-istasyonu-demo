@@ -7,24 +7,28 @@ from PySide6.QtCore import QThread, Signal
 
 VARSAYILAN_ADRES = "udp:127.0.0.1:14550"
 
-def baglan(adres, zaman_asimi=5):
+def baglan(adres, zaman_asimi=5, iptal_mi=None):
     """Adrese bağlanır ve ilk heartbeat'i bekler.
-    Heartbeat gelirse bağlantıyı, gelmezse None döndürür."""
+    Heartbeat gelirse bağlantıyı, gelmezse ya da iptal edilirse None döndürür.
+    iptal_mi: çağrılınca True dönerse beklemeyi bırakan bir fonksiyon (opsiyonel)."""
     baglanti = mavutil.mavlink_connection(adres)
-    heartbeat = baglanti.wait_heartbeat(timeout=zaman_asimi)
-    if heartbeat is None:
-        baglanti.close()
-        return None
+    bitis = time.time() + zaman_asimi
 
-    # Uçaktan tüm telemetri mesajlarını saniyede 4 kez göndermesini iste
-    baglanti.mav.request_data_stream_send(
-        baglanti.target_system,
-        baglanti.target_component,
-        mavutil.mavlink.MAV_DATA_STREAM_ALL,
-        4,   # Hz
-        1,   # 1 = başlat
-    )
-    return baglanti
+    while time.time() < bitis:
+        if iptal_mi is not None and iptal_mi():
+            break
+        if baglanti.wait_heartbeat(timeout=0.2) is not None:
+            baglanti.mav.request_data_stream_send(
+                baglanti.target_system,
+                baglanti.target_component,
+                mavutil.mavlink.MAV_DATA_STREAM_ALL,
+                4,   # Hz
+                1,   # 1 = başlat
+            )
+            return baglanti
+
+    baglanti.close()
+    return None
 
 def mesaji_cevir(mesaj, veri):
     """Gelen MAVLink mesajındaki işimize yarayan alanları 'veri' sözlüğüne yazar."""
@@ -85,12 +89,15 @@ class MavlinkThread(QThread):
     def run(self):
         self.log.emit(f"{self.adres} adresinde heartbeat bekleniyor...")
         try:
-            baglanti = baglan(self.adres)
+            baglanti = baglan(self.adres, iptal_mi=lambda: not self._calisiyor)
         except Exception as hata:
             self.baglanti_kesildi.emit(f"Bağlantı açılamadı: {hata}")
             return
         if baglanti is None:
-            self.baglanti_kesildi.emit("5 sn içinde heartbeat gelmedi")
+            if self._calisiyor:
+                self.baglanti_kesildi.emit("5 sn içinde heartbeat gelmedi")
+            else:
+                self.baglanti_kesildi.emit("Bağlanma iptal edildi")
             return
 
         self.baglandi.emit()

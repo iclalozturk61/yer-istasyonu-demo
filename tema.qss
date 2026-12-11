@@ -1,0 +1,223 @@
+/* =========================================================
+   Yer İstasyonu Demo — Halı teması
+   Renkler halı deseninden alındı:
+     krem       #F3E6C8     altın       #D4A857
+     açık altın #E8C277     bordo       #7B1E2B
+     koyu bordo #4A0E17     en koyu     #2A0A10
+     lacivert   #26385C
+   ========================================================= */
+
+/* ---------- Genel ---------- */
+QWidget {
+    color: #F3E6C8;
+    font-family: "Ubuntu", "DejaVu Sans";
+    font-size: 10pt;
+}
+
+/* ---------- Paneller (buzlu cam kutular) ---------- */
+QGroupBox {
+    background: transparent;
+    border: 1px solid rgba(212, 168, 87, 160);
+    border-radius: 12px;          /* arka_plan.py → KENAR_YUVARLAKLIGI */
+    margin-top: 14px;             /* arka_plan.py → PANEL_UST_BOSLUK */
+    padding: 20px 10px 10px 10px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 16px;
+    padding: 3px 14px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8E2433, stop:1 #5E1220);
+    border: 1px solid #D4A857;
+    border-radius: 10px;
+    color: #F3E6C8;
+    font-weight: bold;
+}
+
+QFrame#ustBar {
+    background: transparent;
+    border: 1px solid rgba(212, 168, 87, 160);
+    border-radius: 12px;
+}
+
+/* ---------- Yazılar ---------- */
+QLabel {
+    background: transparent;
+}
+
+QLabel#uygulamaBasligi {
+    font-family: "DejaVu Serif", serif;
+    font-size: 16pt;
+    font-weight: bold;
+    color: #E8C277;
+}
+
+QLabel[rol="baslik"] {
+    color: rgba(243, 230, 200, 170);
+}
+
+QLabel[rol="deger"] {
+    font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+    font-size: 12pt;
+    font-weight: bold;
+    color: #FFF4DA;
+}
+QLabel[rol="deger"][armed="evet"]  { color: #FF7A66; }
+QLabel[rol="deger"][armed="hayir"] { color: #8FD19E; }
+
+QLabel[rol="altbaslik"] {
+    color: #E8C277;
+    font-size: 9pt;
+    font-weight: bold;
+}
+
+/* Bağlantı durumu rozeti */
+QLabel#durumEtiketi {
+    font-weight: bold;
+    padding: 5px 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 90);
+}
+QLabel#durumEtiketi[durum="yok"]      { color: #BFAF9A; }
+QLabel#durumEtiketi[durum="bekliyor"] { color: #E8C277; }
+QLabel#durumEtiketi[durum="bagli"]    { color: #8FD19E; }
+
+/* ---------- Giriş kutuları ---------- */
+QLineEdit, QSpinBox {
+    background: rgba(20, 5, 8, 170);
+    border: 1px solid rgba(212, 168, 87, 150);
+    border-radius: 8px;
+    padding: 5px 10px;
+    selection-background-color: #D4A857;
+    selection-color: #2A0A10;
+}
+QLineEdit:focus, QSpinBox:focus {
+    border: 1px solid #E8C277;
+}
+QLineEdit:disabled, QSpinBox:disabled {
+    color: rgba(243, 230, 200, 110);
+}
+
+/* ---------- Butonlar ---------- */
+QPushButton {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #8E2433, stop:1 #5E1220);
+    color: #F3E6C8;
+    border: 1px solid #D4A857;
+    border-radius: 9px;
+    padding: 7px 16px;
+    font-weight: bold;
+}
+QPushButton:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #A62C3D, stop:1 #6E1626);
+}
+QPushButton:pressed {
+    background: #4A0E17;
+}
+
+/* Aktif uçuş modu: altın */
+QPushButton:checked {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #EED08A, stop:1 #C39237);
+    color: #2A0A10;
+    border: 1px solid #F3E6C8;
+}
+
+/* ARM: halıdaki lacivert */
+QPushButton#armButonu {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #34497A, stop:1 #1F2C4A);
+}
+QPushButton#armButonu:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #405A93, stop:1 #26385C);
+}
+
+/* Zorla DISARM: parlak kırmızı, tehlike */
+QPushButton#zorlaDisarmButonu {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #D9182F, stop:1 #8F0B1C);
+    color: #FFFFFF;
+    border: 1px solid #FF9A8A;
+}
+QPushButton#zorlaDisarmButonu:hover {
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #F02238, stop:1 #A50E22);
+}
+
+/* Pasif butonlar en sonda: diğer kuralları ezsin */
+QPushButton:disabled,
+QPushButton#armButonu:disabled,
+QPushButton#zorlaDisarmButonu:disabled {
+    background: rgba(50, 30, 32, 170);
+    color: rgba(243, 230, 200, 80);
+    border: 1px solid rgba(212, 168, 87, 50);
+}
+
+/* ---------- Onay kutusu (zorla DISARM kilidi) ---------- */
+QCheckBox {
+    spacing: 8px;
+    background: transparent;
+}
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #D4A857;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 90);
+}
+QCheckBox::indicator:checked {
+    background: #FF7A66;
+    border: 1px solid #FFD3CB;
+}
+QCheckBox:disabled {
+    color: rgba(243, 230, 200, 80);
+}
+QCheckBox::indicator:disabled {
+    border: 1px solid rgba(212, 168, 87, 50);
+}
+
+/* ---------- Olay günlüğü ---------- */
+QPlainTextEdit {
+    background: rgba(10, 3, 5, 110);
+    border: none;
+    border-radius: 8px;
+    padding: 6px;
+    font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+    font-size: 9.5pt;
+    selection-background-color: #D4A857;
+    selection-color: #2A0A10;
+}
+
+/* ---------- Kaydırma çubuğu ---------- */
+QScrollBar:vertical {
+    background: transparent;
+    width: 8px;
+    margin: 2px;
+}
+QScrollBar::handle:vertical {
+    background: rgba(212, 168, 87, 150);
+    border-radius: 4px;
+    min-height: 24px;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
+
+/* ---------- Açılır pencereler: koyu zemin, okunur yazı ---------- */
+QToolTip {
+    background: #F3E6C8;
+    color: #2A0A10;
+    border: 1px solid #D4A857;
+    padding: 4px 8px;
+}
+QMessageBox, QDialog {
+    background: #2A0A10;
+}
+QMessageBox QPushButton {
+    min-width: 80px;
+}
+QMenu {
+    background: #2A0A10;
+    border: 1px solid #D4A857;
+}
+QMenu::item {
+    padding: 5px 20px;
+}
+QMenu::item:selected {
+    background: #7B1E2B;
+}

@@ -52,8 +52,10 @@ def mesaji_cevir(mesaj, veri):
         veri["yaw"] = math.degrees(mesaj.yaw)
 
     elif tip == "SYS_STATUS":
-        veri["voltaj"] = mesaj.voltage_battery / 1000   # mV → V
-        veri["batarya_yuzde"] = mesaj.battery_remaining  # -1 = bilgi yok
+        if mesaj.voltage_battery != 65535:          # 65535 = bilinmiyor
+            veri["voltaj"] = mesaj.voltage_battery / 1000   # mV → V
+        if mesaj.battery_remaining != -1:           # -1 = bilinmiyor
+            veri["batarya_yuzde"] = mesaj.battery_remaining
 
 class MavlinkThread(QThread):
     """MAVLink bağlantısını ayrı bir thread'de yürütür.

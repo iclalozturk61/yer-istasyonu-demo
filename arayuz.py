@@ -19,6 +19,48 @@ TELEMETRI_ALANLARI = [
 
 MOD_BUTONLARI = ["MANUAL", "LOITER", "RTL", "TAKEOFF"]
 
+def degerleri_bicimle(veri):
+    """Ham telemetri sözlüğünü ekranda gösterilecek metinlere çevirir.
+    Sözlükte olmayan (henüz gelmemiş) her alan '—' olur."""
+
+    def sayi(anahtar, birim):
+        if anahtar not in veri:
+            return "—"
+        return f"{veri[anahtar]:.1f} {birim}"
+
+    metinler = {
+        "mod": veri.get("mod", "—"),
+        "irtifa": sayi("irtifa", "m"),
+        "hava_hizi": sayi("hava_hizi", "m/s"),
+        "yer_hizi": sayi("yer_hizi", "m/s"),
+        "roll": sayi("roll", "°"),
+        "pitch": sayi("pitch", "°"),
+    }
+
+    if "armed" in veri:
+        metinler["armed"] = "ARMED" if veri["armed"] else "DISARMED"
+    else:
+        metinler["armed"] = "—"
+
+    if "yaw" in veri:
+        metinler["yaw"] = f"{veri['yaw'] % 360:.0f}°"
+    else:
+        metinler["yaw"] = "—"
+
+    batarya = []
+    if "batarya_yuzde" in veri:
+        batarya.append(f"%{veri['batarya_yuzde']}")
+    if "voltaj" in veri:
+        batarya.append(f"{veri['voltaj']:.1f} V")
+    metinler["batarya"] = " · ".join(batarya) if batarya else "—"
+
+    if "enlem" in veri and "boylam" in veri:
+        metinler["konum"] = f"{veri['enlem']:.6f}, {veri['boylam']:.6f}"
+    else:
+        metinler["konum"] = "—"
+
+    return metinler
+
 class AnaPencere(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -141,6 +183,7 @@ class AnaPencere(QMainWindow):
         self.mav_thread.baglandi.connect(self._baglandi)
         self.mav_thread.baglanti_kesildi.connect(self._baglanti_kesildi)
         self.mav_thread.finished.connect(self._thread_bitti)
+        self.mav_thread.telemetri.connect(self._telemetri_guncelle)
         self.mav_thread.start()
 
         self.baglan_butonu.setText("Kes")
@@ -154,12 +197,22 @@ class AnaPencere(QMainWindow):
     def _baglanti_kesildi(self, sebep):
         self.durum_etiketi.setText("● Bağlı değil")
         self.log_yaz(sebep)
+        self._telemetriyi_temizle()
 
     def _thread_bitti(self):
         self.mav_thread = None
         self.baglan_butonu.setText("Bağlan")
         self.baglan_butonu.setEnabled(True)
         self.adres_kutusu.setEnabled(True)
+
+    # ---------- Telemetri ----------
+    def _telemetri_guncelle(self, veri):
+        for anahtar, metin in degerleri_bicimle(veri).items():
+            self.deger_etiketleri[anahtar].setText(metin)
+
+    def _telemetriyi_temizle(self):
+        for etiket in self.deger_etiketleri.values():
+            etiket.setText("—")
 
     def closeEvent(self, event):
         if self.mav_thread is not None:

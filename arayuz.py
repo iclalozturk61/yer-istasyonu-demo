@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from baglanti import VARSAYILAN_ADRES, MavlinkThread
+from yapay_ufuk import YapayUfuk
 
 # (sözlükteki anahtar, ekranda görünecek başlık)
 TELEMETRI_ALANLARI = [
@@ -76,7 +77,7 @@ class AnaPencere(QMainWindow):
         # Orta bölüm: sol sütun | kamera | harita
         orta = QHBoxLayout()
         sol_sutun = QVBoxLayout()
-        sol_sutun.addWidget(self._yer_tutucu_kutu_olustur("Yapay ufuk", "Yapay ufuk burada olacak"), 1)
+        sol_sutun.addWidget(self._ufuk_kutusu_olustur(), 1)        
         sol_sutun.addWidget(self._kontrol_kutusu_olustur())
         orta.addLayout(sol_sutun, 1)
         orta.addWidget(self._yer_tutucu_kutu_olustur("Kamera", "Kamera görüntüsü burada olacak"), 2)
@@ -151,7 +152,14 @@ class AnaPencere(QMainWindow):
 
         duzen.addStretch()
         return kutu
-
+    
+    def _ufuk_kutusu_olustur(self):
+        kutu = QGroupBox("Yapay ufuk")
+        duzen = QVBoxLayout(kutu)
+        self.yapay_ufuk = YapayUfuk()
+        duzen.addWidget(self.yapay_ufuk)
+        return kutu
+    
     def _yer_tutucu_kutu_olustur(self, baslik, yazi):
         kutu = QGroupBox(baslik)
         duzen = QVBoxLayout(kutu)
@@ -225,10 +233,13 @@ class AnaPencere(QMainWindow):
         self.mod_butonlari["TAKEOFF"].setEnabled(armed is True)
         self.arm_butonu.setEnabled(armed is False)
         self.disarm_butonu.setEnabled(armed is True)
+        if "roll" in veri and "pitch" in veri:
+            self.yapay_ufuk.degerleri_ayarla(veri["roll"], veri["pitch"])
 
     def _telemetriyi_temizle(self):
         for etiket in self.deger_etiketleri.values():
             etiket.setText("—")
+        self.yapay_ufuk.veriyi_temizle()
 
     # ---------- Kontrol ----------
     def _mod_sec(self, mod):

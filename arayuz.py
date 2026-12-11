@@ -1,10 +1,12 @@
+from datetime import datetime
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
     QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout,
 )
 
-from baglanti import VARSAYILAN_ADRES
+from baglanti import VARSAYILAN_ADRES, MavlinkThread
 
 # (sözlükteki anahtar, ekranda görünecek başlık)
 TELEMETRI_ALANLARI = [
@@ -44,6 +46,9 @@ class AnaPencere(QMainWindow):
         alt.addWidget(self._telemetri_kutusu_olustur(), 1)
         alt.addWidget(self._log_kutusu_olustur(), 1)
         ana_duzen.addLayout(alt, 1)
+        self.mav_thread = None
+        self.baglan_butonu.clicked.connect(self._baglan_kes_tiklandi)
+        self.log_yaz("Program başladı")
 
     def _baglanti_satiri_olustur(self):
         satir = QHBoxLayout()
@@ -106,6 +111,20 @@ class AnaPencere(QMainWindow):
         duzen.addWidget(etiket)
         return kutu
 
+    # ---------- Log ----------
+    def log_yaz(self, metin):
+        saat = datetime.now().strftime("%H:%M:%S")
+        self.log_kutusu.appendPlainText(f"[{saat}] {metin}")
+
+        # ---------- Bağlan / Kes ----------
+    def _baglan_kes_tiklandi(self):
+        if self.mav_thread is None:
+            self._baglan()
+        else:
+            self.mav_thread.durdur()
+            self.baglan_butonu.setEnabled(False)
+            self.durum_etiketi.setText("● Kesiliyor...")
+
     def _log_kutusu_olustur(self):
         kutu = QGroupBox("Olay günlüğü")
         duzen = QVBoxLayout(kutu)
@@ -114,3 +133,36 @@ class AnaPencere(QMainWindow):
         duzen.addWidget(self.log_kutusu)
         return kutu
 
+    def _baglan(self):
+        adres = self.adres_kutusu.text().strip()
+        self.mav_thread = MavlinkThread(adres)
+
+        self.mav_thread.log.connect(self.log_yaz)
+        self.mav_thread.baglandi.connect(self._baglandi)
+        self.mav_thread.baglanti_kesildi.connect(self._baglanti_kesildi)
+        self.mav_thread.finished.connect(self._thread_bitti)
+        self.mav_thread.start()
+
+        self.baglan_butonu.setText("Kes")
+        self.adres_kutusu.setEnabled(False)
+        self.durum_etiketi.setText("● Bağlanıyor...")
+
+    def _baglandi(self):
+        self.durum_etiketi.setText("● Bağlı")
+        self.log_yaz("Bağlantı kuruldu")
+
+    def _baglanti_kesildi(self, sebep):
+        self.durum_etiketi.setText("● Bağlı değil")
+        self.log_yaz(sebep)
+
+    def _thread_bitti(self):
+        self.mav_thread = None
+        self.baglan_butonu.setText("Bağlan")
+        self.baglan_butonu.setEnabled(True)
+        self.adres_kutusu.setEnabled(True)
+
+    def closeEvent(self, event):
+        if self.mav_thread is not None:
+            self.mav_thread.durdur()
+            self.mav_thread.wait()
+        event.accept()

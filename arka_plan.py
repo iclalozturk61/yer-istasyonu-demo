@@ -1,15 +1,16 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QPoint, QRectF
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QWidget
 
 KAYNAK_KLASORU = Path(__file__).parent / "kaynaklar"
 NET_RESIM = KAYNAK_KLASORU / "arka_plan.jpg"
 BULANIK_RESIM = KAYNAK_KLASORU / "arka_plan_bulanik.jpg"
 
-PANEL_ORTUSU = QColor(25, 6, 10, 115)   # bulanık zeminin üstüne yarı saydam koyu bordo
+PANEL_ORTUSU = QColor(42, 11, 17, 182)    # bulanık zeminin üstüne koyu, sıcak bir örtü (okunurluk için)
 YEDEK_ZEMIN = QColor(74, 14, 23)        # resim bulunamazsa düz bordo
+DAIRE_KENARI = QColor(212, 168, 87, 160)  # yuvarlak panellerin altın kenarı (QSS'teki kenarlıkla aynı)
 KENAR_YUVARLAKLIGI = 12                 # tema.qss'teki border-radius ile aynı olmalı
 PANEL_UST_BOSLUK = 14                   # tema.qss'teki QGroupBox margin-top ile aynı olmalı
 
@@ -22,20 +23,25 @@ class ArkaPlan(QWidget):
         super().__init__(parent)
         self.net = QPixmap(str(NET_RESIM))
         self.bulanik = QPixmap(str(BULANIK_RESIM))
-        self.paneller = []              # (widget, üst boşluk) çiftleri
+        self.paneller = []              # (widget, üst boşluk, şekil)
         self._onbellek = None
         self._onbellek_anahtari = None
 
-    def panel_ekle(self, widget, ust_bosluk=0):
-        self.paneller.append((widget, ust_bosluk))
+    def panel_ekle(self, widget, ust_bosluk=0, sekil="dikdortgen"):
+        """sekil: "dikdortgen" (yuvarlak köşeli kutu) ya da "daire" (widget'ın içine sığan daire)."""
+        self.paneller.append((widget, ust_bosluk, sekil))
 
     # ---------- Hesaplar ----------
     def _panel_dikdortgenleri(self):
         dikdortgenler = []
-        for widget, ust_bosluk in self.paneller:
+        for widget, ust_bosluk, sekil in self.paneller:
             sol_ust = widget.mapTo(self, QPoint(0, 0))
-            dikdortgenler.append(QRectF(sol_ust.x(), sol_ust.y() + ust_bosluk,
-                                        widget.width(), widget.height() - ust_bosluk))
+            d = QRectF(sol_ust.x(), sol_ust.y() + ust_bosluk,
+                       widget.width(), widget.height() - ust_bosluk)
+            if sekil == "daire":
+                kenar = min(d.width(), d.height())
+                d = QRectF(d.center().x() - kenar / 2, d.center().y() - kenar / 2, kenar, kenar)
+            dikdortgenler.append((d, sekil))
         return dikdortgenler
 
     def _kaplayacak_sekilde(self, resim):
@@ -56,12 +62,20 @@ class ArkaPlan(QWidget):
 
         p = QPainter(sonuc)
         p.setRenderHint(QPainter.Antialiasing)
-        for d in dikdortgenler:
+        for d, sekil in dikdortgenler:
             yol = QPainterPath()
-            yol.addRoundedRect(d, KENAR_YUVARLAKLIGI, KENAR_YUVARLAKLIGI)
+            if sekil == "daire":
+                yol.addEllipse(d)
+            else:
+                yol.addRoundedRect(d, KENAR_YUVARLAKLIGI, KENAR_YUVARLAKLIGI)
             p.setClipPath(yol)
             p.drawPixmap(d.topLeft(), bulanik, d)   # bulanık resmin AYNI bölgesi
             p.fillRect(d, PANEL_ORTUSU)
+            if sekil == "daire":                     # dikdörtgenlerin kenarını QSS çiziyor, dairenin kenarını biz
+                p.setClipping(False)
+                p.setPen(QPen(DAIRE_KENARI, 1))
+                p.setBrush(Qt.NoBrush)
+                p.drawEllipse(d.adjusted(0.5, 0.5, -0.5, -0.5))
         p.end()
         return sonuc
 
@@ -72,7 +86,7 @@ class ArkaPlan(QWidget):
 
         dikdortgenler = self._panel_dikdortgenleri()
         anahtar = (self.width(), self.height(),
-                   tuple((d.x(), d.y(), d.width(), d.height()) for d in dikdortgenler))
+                   tuple((d.x(), d.y(), d.width(), d.height(), s) for d, s in dikdortgenler))
         if anahtar != self._onbellek_anahtari:
             self._onbellek = self._onbellegi_olustur(dikdortgenler)
             self._onbellek_anahtari = anahtar

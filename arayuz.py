@@ -101,7 +101,7 @@ class AnaPencere(QMainWindow):
         orta.setSpacing(ARA_BOSLUK)
         sol_sutun = QVBoxLayout()
         sol_sutun.setSpacing(ARA_BOSLUK)
-        sol_sutun.addWidget(self._panel(self._ufuk_kutusu_olustur()), 1)
+        sol_sutun.addWidget(self._ufuk_olustur(), 1)
         sol_sutun.addWidget(self._panel(self._kontrol_kutusu_olustur()))
         orta.addLayout(sol_sutun, 1)
         kamera_sutunu = QVBoxLayout()
@@ -181,12 +181,11 @@ class AnaPencere(QMainWindow):
         satir.addWidget(self.video_port_butonu)
         return bar
 
-    def _ufuk_kutusu_olustur(self):
-        kutu = QGroupBox("Yapay ufuk")
-        duzen = QVBoxLayout(kutu)
+    def _ufuk_olustur(self):
+        # Kutu yok: gösterge kendi yuvarlak çerçevesini çiziyor, arkasına yuvarlak buzlu cam geliyor
         self.yapay_ufuk = YapayUfuk()
-        duzen.addWidget(self.yapay_ufuk)
-        return kutu
+        self.arka_plan.panel_ekle(self.yapay_ufuk, 0, "daire")
+        return self.yapay_ufuk
 
     def _kontrol_kutusu_olustur(self):
         kutu = QGroupBox("Kontrol")

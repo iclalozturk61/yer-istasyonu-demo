@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Tema müzikleri (telifli, repoya konmaz)
+kaynaklar/*.mp3

@@ -1,7 +1,9 @@
 from datetime import datetime
 
+from PySide6.QtCore import QSettings, QUrl
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
-    QMainWindow, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
+    QApplication, QComboBox, QMainWindow, QLabel, QLineEdit, QPushButton, QPlainTextEdit,
     QGroupBox, QHBoxLayout, QVBoxLayout, QGridLayout, QCheckBox, QMessageBox,
     QSpinBox, QFrame, QAbstractSpinBox,
 )
@@ -10,6 +12,8 @@ from arka_plan import ArkaPlan, PANEL_UST_BOSLUK
 from baglanti import VARSAYILAN_ADRES, MavlinkThread
 from harita import Harita
 from kamera_gorunumu import KameraGorunumu
+from levha import Levha
+from temalar import KAYNAK_KLASORU, TEMALAR, VARSAYILAN_TEMA, qss_olustur
 from video import VideoThread, VARSAYILAN_VIDEO_PORTU
 from yapay_ufuk import YapayUfuk
 
@@ -101,6 +105,8 @@ class AnaPencere(QMainWindow):
         orta.setSpacing(ARA_BOSLUK)
         sol_sutun = QVBoxLayout()
         sol_sutun.setSpacing(ARA_BOSLUK)
+        self.levha = Levha()                       # hat levhası: yalnızca "levha" olan temalarda görünür
+        sol_sutun.addWidget(self.levha)
         sol_sutun.addWidget(self._ufuk_olustur(), 1)
         sol_sutun.addWidget(self._panel(self._kontrol_kutusu_olustur()))
         orta.addLayout(sol_sutun, 1)
@@ -137,6 +143,22 @@ class AnaPencere(QMainWindow):
         # Kamera
         self.video_port_butonu.clicked.connect(self._video_portunu_uygula)
         self._video_baslat(self.video_port_kutusu.value())
+
+        # Tema müziği için çalar (QMediaPlayer çalar, QAudioOutput sesi hoparlöre verir)
+        self.muzik_calar = QMediaPlayer(self)
+        self.ses_cikisi = QAudioOutput(self)
+        self.ses_cikisi.setVolume(0.6)
+        self.muzik_calar.setAudioOutput(self.ses_cikisi)
+
+        # Tema: en son seçilen tema hatırlanır
+        self.ayarlar = QSettings("YerIstasyonuDemo", "YerIstasyonuDemo")
+        kayitli = self.ayarlar.value("tema", VARSAYILAN_TEMA)
+        if kayitli not in TEMALAR:
+            kayitli = VARSAYILAN_TEMA
+        self.tema_kutusu.setCurrentIndex(self.tema_kutusu.findData(kayitli))
+        self.tema_kutusu.currentIndexChanged.connect(
+            lambda _: self.tema_uygula(self.tema_kutusu.currentData()))
+        self.tema_uygula(kayitli, acilis=True)
 
     # ---------- Yerleşim ----------
     def _panel(self, kutu):
@@ -180,6 +202,13 @@ class AnaPencere(QMainWindow):
         satir.addWidget(self.video_port_kutusu)
         self.video_port_butonu = QPushButton("Uygula")
         satir.addWidget(self.video_port_butonu)
+
+        satir.addSpacing(28)
+        satir.addWidget(QLabel("Tema"))
+        self.tema_kutusu = QComboBox()
+        for anahtar, tema in TEMALAR.items():
+            self.tema_kutusu.addItem(tema["ad"], anahtar)   # görünen ad + arkada saklanan anahtar
+        satir.addWidget(self.tema_kutusu)
         return bar
 
     def _ufuk_olustur(self):
@@ -280,6 +309,34 @@ class AnaPencere(QMainWindow):
         self.log_kutusu.setReadOnly(True)
         duzen.addWidget(self.log_kutusu)
         return kutu
+
+    # ---------- Tema ----------
+    def tema_uygula(self, anahtar, acilis=False):
+        tema = TEMALAR[anahtar]
+        QApplication.instance().setStyleSheet(qss_olustur(tema))   # butonlar, yazılar, kutular
+        self.arka_plan.tema_uygula(tema["arka_plan"])               # zemin resmi ve panel örtüsü
+        self.yapay_ufuk.renkleri_ayarla(*tema["ufuk"])              # göstergenin çerçevesi
+        self.levha.setVisible(tema.get("levha", False))             # hat levhası (Geleneksel)
+        self.ayarlar.setValue("tema", anahtar)                      # bir sonraki açılış için
+
+        # Sürprizler yalnızca kullanıcı temayı değiştirdiğinde; program açılırken değil
+        self.muzik_calar.stop()
+        if acilis:
+            return
+        if "harita" in tema:
+            self.harita.yere_git(*tema["harita"])     # takip durur, sağ üstteki ✈ ile uçağa dönülür
+        else:
+            self.harita.ucaga_don()                   # özel yeri olmayan temada harita uçağa döner
+        if "muzik" in tema:
+            self._muzik_cal(tema["muzik"])
+
+    def _muzik_cal(self, dosya_adi):
+        dosya = KAYNAK_KLASORU / dosya_adi
+        if not dosya.exists():
+            self.log_yaz(f"Müzik dosyası bulunamadı: kaynaklar/{dosya_adi}")
+            return
+        self.muzik_calar.setSource(QUrl.fromLocalFile(str(dosya)))
+        self.muzik_calar.play()
 
     # ---------- Log ve durum ----------
     def log_yaz(self, metin):

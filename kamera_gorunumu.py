@@ -51,7 +51,7 @@ class KameraGorunumu(QWidget):
         if self.resim is None:
             p.fillRect(hedef, QColor(20, 20, 20))
             p.setPen(Qt.white)
-            p.drawText(hedef, Qt.AlignCenter, "Görüntü yok\n(sim'i runsim -C ile açın)")
+            p.drawText(hedef, Qt.AlignCenter, "Görüntü yok\n(simülasyonda kamera açık mı?)")
         else:
             p.drawImage(hedef, self.resim)
         p.end()

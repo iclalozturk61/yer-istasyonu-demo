@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
@@ -32,3 +33,12 @@ class Harita(QWebEngineView):
 
     def temizle(self):
         self._js("temizle();")
+
+    def yere_git(self, enlem, boylam, yakinlik, baslik):
+        """Haritayı bir yere uçurur, işaret koyar ve uçak takibini durdurur."""
+        # json.dumps metni JS'e tırnaklarıyla ve güvenli şekilde aktarır (ör. "Papara Park")
+        self._js(f"yereGit({enlem}, {boylam}, {yakinlik}, {json.dumps(baslik)});")
+
+    def ucaga_don(self):
+        """Yer işaretini kaldırır, haritayı uçağa döndürür ve takibi yeniden açar."""
+        self._js("ucagaDon();")

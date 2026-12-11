@@ -6,11 +6,11 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   html, body, #harita { margin: 0; height: 100%; }
+  .ucaga-don { font-size: 18px; line-height: 30px; text-align: center; text-decoration: none; }
 </style>
 </head>
 <body>
 <div id="harita"></div>
-
 <script>
   const harita = L.map('harita').setView([-35.363261, 149.165237], 16);
 
@@ -28,13 +28,28 @@
   });
 
   let ucak = null;
+  let takip = true;          // true: uçak ekrandan çıkınca harita onu takip eder
+  let yerIsareti = null;     // temaya özel yer (ör. stadyum) işareti
   const iz = L.polyline([], {color: '#ffcc00', weight: 2}).addTo(harita);
 
-    function ucakGuncelle(enlem, boylam, yaw) {
+  // Sağ üstte "uçağa dön" düğmesi: takibi yeniden açar
+  const donDugmesi = L.control({position: 'topright'});
+  donDugmesi.onAdd = function () {
+      const kutu = L.DomUtil.create('div', 'leaflet-bar');
+      kutu.innerHTML = '<a href="#" class="ucaga-don" title="Uçağa dön">✈</a>';
+      L.DomEvent.on(kutu, 'click', function (e) {
+          L.DomEvent.preventDefault(e);
+          ucagaDon();
+      });
+      return kutu;
+  };
+  donDugmesi.addTo(harita);
+
+  function ucakGuncelle(enlem, boylam, yaw) {
       const konum = [enlem, boylam];
       if (ucak === null) {
           ucak = L.marker(konum, {icon: ucakIkonu}).addTo(harita);
-          harita.setView(konum, 16);
+          if (takip) harita.setView(konum, 16);
       } else {
           ucak.setLatLng(konum);
       }
@@ -48,9 +63,27 @@
           iz.setLatLngs(noktalar);
       }
 
-      if (!harita.getBounds().contains(konum)) {
+      if (takip && !harita.getBounds().contains(konum)) {
           harita.panTo(konum);
       }
+  }
+
+  function yereGit(enlem, boylam, yakinlik, baslik) {
+      takip = false;                                  // uçak haritayı geri çekmesin
+      if (yerIsareti !== null) harita.removeLayer(yerIsareti);
+      yerIsareti = L.marker([enlem, boylam]).addTo(harita).bindPopup(baslik);
+      harita.flyTo([enlem, boylam], yakinlik, {duration: 3});
+      harita.once('moveend', function () { if (yerIsareti !== null) yerIsareti.openPopup(); });
+  }
+
+  function ucagaDon() {
+      takip = true;
+      if (yerIsareti !== null) {
+          harita.removeLayer(yerIsareti);
+          yerIsareti = null;
+      }
+      if (ucak !== null) harita.flyTo(ucak.getLatLng(), 16, {duration: 2});
+      else harita.flyTo([-35.363261, 149.165237], 16, {duration: 2});
   }
 
   function baglantiKoptu() {

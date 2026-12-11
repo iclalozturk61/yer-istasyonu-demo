@@ -32,6 +32,9 @@ class YapayUfuk(QWidget):
         self.roll = 0.0
         self.pitch = 0.0
         self.veri_var = False
+        self.cerceve_koyu = CERCEVE_KOYU
+        self.cerceve_acik = CERCEVE_ACIK
+        self.sus_rengi = ALTIN
         self.setMinimumSize(200, 200)
 
     # ---------- Dışarıdan çağrılanlar ----------
@@ -43,6 +46,13 @@ class YapayUfuk(QWidget):
 
     def veriyi_temizle(self):
         self.veri_var = False
+        self.update()
+
+    def renkleri_ayarla(self, cerceve_koyu, cerceve_acik, sus_rengi):
+        """Tema değişince çerçeve ve süs (roll ölçeği) renklerini değiştirir."""
+        self.cerceve_koyu = cerceve_koyu
+        self.cerceve_acik = cerceve_acik
+        self.sus_rengi = sus_rengi
         self.update()
 
     # ---------- Ana çizim ----------
@@ -80,16 +90,16 @@ class YapayUfuk(QWidget):
     # ---------- Çerçeve ----------
     def _cerceve_ciz(self, p, cx, cy, R, r):
         dolgu = QRadialGradient(QPointF(cx, cy), R)
-        dolgu.setColorAt(r / R, CERCEVE_ACIK)
-        dolgu.setColorAt(1.0, CERCEVE_KOYU)
+        dolgu.setColorAt(r / R, self.cerceve_acik)
+        dolgu.setColorAt(1.0, self.cerceve_koyu)
         p.setPen(Qt.NoPen)
         p.setBrush(dolgu)
         p.drawEllipse(QPointF(cx, cy), R, R)
 
         p.setBrush(Qt.NoBrush)
-        p.setPen(QPen(ALTIN, 2))
+        p.setPen(QPen(self.sus_rengi, 2))
         p.drawEllipse(QPointF(cx, cy), R, R)
-        p.setPen(QPen(ALTIN, 1.5))
+        p.setPen(QPen(self.sus_rengi, 1.5))
         p.drawEllipse(QPointF(cx, cy), r, r)
 
     # ---------- Ufuk, gökyüzü, toprak ve pitch merdiveni ----------
@@ -175,10 +185,10 @@ class YapayUfuk(QWidget):
     # ---------- Roll ölçeği (sabit, çerçevede) ----------
     def _roll_olcegi_ciz(self, p, cx, cy, R, r):
         halka = R - r
-        kalem = QPen(ALTIN, max(1.5, r * 0.012))
+        kalem = QPen(self.sus_rengi, max(1.5, r * 0.012))
         kalem.setCapStyle(Qt.RoundCap)
         p.setPen(kalem)
-        p.setBrush(ALTIN)
+        p.setBrush(self.sus_rengi)
 
         for aci, tur in ROLL_CIZGILERI:
             for isaret in ((1,) if aci == 0 else (1, -1)):

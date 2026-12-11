@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
 
 from baglanti import VARSAYILAN_ADRES, MavlinkThread
 from yapay_ufuk import YapayUfuk
+from harita import Harita
 
 # (sözlükteki anahtar, ekranda görünecek başlık)
 TELEMETRI_ALANLARI = [
@@ -81,7 +82,7 @@ class AnaPencere(QMainWindow):
         sol_sutun.addWidget(self._kontrol_kutusu_olustur())
         orta.addLayout(sol_sutun, 1)
         orta.addWidget(self._yer_tutucu_kutu_olustur("Kamera", "Kamera görüntüsü burada olacak"), 2)
-        orta.addWidget(self._yer_tutucu_kutu_olustur("Harita", "Harita burada olacak"), 2)
+        orta.addWidget(self._harita_kutusu_olustur(), 2)
         ana_duzen.addLayout(orta, 3)
 
         # Alt bölüm: telemetri | log
@@ -159,6 +160,13 @@ class AnaPencere(QMainWindow):
         self.yapay_ufuk = YapayUfuk()
         duzen.addWidget(self.yapay_ufuk)
         return kutu
+
+    def _harita_kutusu_olustur(self):
+        kutu = QGroupBox("Harita")
+        duzen = QVBoxLayout(kutu)
+        self.harita = Harita()
+        duzen.addWidget(self.harita)
+        return kutu
     
     def _yer_tutucu_kutu_olustur(self, baslik, yazi):
         kutu = QGroupBox(baslik)
@@ -209,6 +217,7 @@ class AnaPencere(QMainWindow):
         self.durum_etiketi.setText("● Bağlı")
         self.log_yaz("Bağlantı kuruldu")
         self._kontrolleri_etkinlestir(True)
+        self.harita.temizle()
 
     def _baglanti_kesildi(self, sebep):
         self.durum_etiketi.setText("● Bağlı değil")
@@ -235,11 +244,14 @@ class AnaPencere(QMainWindow):
         self.disarm_butonu.setEnabled(armed is True)
         if "roll" in veri and "pitch" in veri:
             self.yapay_ufuk.degerleri_ayarla(veri["roll"], veri["pitch"])
+        if "enlem" in veri and "boylam" in veri and "yaw" in veri:
+            self.harita.ucak_guncelle(veri["enlem"], veri["boylam"], veri["yaw"])
 
     def _telemetriyi_temizle(self):
         for etiket in self.deger_etiketleri.values():
             etiket.setText("—")
         self.yapay_ufuk.veriyi_temizle()
+        self.harita.baglanti_koptu()
 
     # ---------- Kontrol ----------
     def _mod_sec(self, mod):

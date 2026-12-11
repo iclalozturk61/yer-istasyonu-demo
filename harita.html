@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body, #harita { margin: 0; height: 100%; }
+</style>
+</head>
+<body>
+<div id="harita"></div>
+
+<script>
+  const harita = L.map('harita').setView([-35.363261, 149.165237], 16);
+
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Uydu görüntüsü © Esri'
+  }).addTo(harita);
+
+  const ucakIkonu = L.divIcon({
+      className: '',
+      html: '<svg id="ucak" width="32" height="32" viewBox="0 0 32 32" style="transform-origin: 50% 50%">' +
+            '<polygon points="16,2 28,30 16,23 4,30" fill="#ffcc00" stroke="#000" stroke-width="1.5"/></svg>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+  });
+
+  let ucak = null;
+  const iz = L.polyline([], {color: '#ffcc00', weight: 2}).addTo(harita);
+
+    function ucakGuncelle(enlem, boylam, yaw) {
+      const konum = [enlem, boylam];
+      if (ucak === null) {
+          ucak = L.marker(konum, {icon: ucakIkonu}).addTo(harita);
+          harita.setView(konum, 16);
+      } else {
+          ucak.setLatLng(konum);
+      }
+      ucak.setOpacity(1);
+      document.getElementById('ucak').style.transform = 'rotate(' + yaw + 'deg)';
+
+      iz.addLatLng(konum);
+      const noktalar = iz.getLatLngs();
+      if (noktalar.length > 6000) {
+          noktalar.shift();
+          iz.setLatLngs(noktalar);
+      }
+
+      if (!harita.getBounds().contains(konum)) {
+          harita.panTo(konum);
+      }
+  }
+
+  function baglantiKoptu() {
+      if (ucak !== null) ucak.setOpacity(0.4);
+  }
+
+  function temizle() {
+      if (ucak !== null) {
+          harita.removeLayer(ucak);
+          ucak = null;
+      }
+      iz.setLatLngs([]);
+  }
+</script>
+</body>
+</html>
